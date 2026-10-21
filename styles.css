@@ -101,6 +101,19 @@ body.dynamic-wide-content.dynamic-wide-content-code .markdown-source-view.mod-cm
   white-space: pre;
 }
 
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-code .markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-codeblock.dynamic-wide-content-code-line:not(.HyperMD-list-line) {
+  position: relative;
+  left: 50%;
+  box-sizing: border-box;
+  width: clamp(
+    100%,
+    calc((var(--dynamic-wide-content-code-columns, 0) + 1) * 1ch + var(--size-4-4, 16px) + 2 * var(--code-border-width, 0px)),
+    var(--dynamic-wide-content-max)
+  );
+  max-width: none;
+  transform: translateX(-50%);
+}
+
 body.dynamic-wide-content.dynamic-wide-content-diagrams .dynamic-wide-content-diagram-block img,
 body.dynamic-wide-content.dynamic-wide-content-diagrams .dynamic-wide-content-diagram-block img.dynamic-wide-content-media,
 body.dynamic-wide-content.dynamic-wide-content-diagrams .block-language-plantuml img,

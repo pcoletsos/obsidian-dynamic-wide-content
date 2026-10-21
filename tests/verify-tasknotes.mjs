@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import esbuild from "esbuild";
 
 console.log("🚀 Starting Dynamic Wide Content Comprehensive Verification Suite...");
 
@@ -615,5 +616,67 @@ assert(
   "Pre element must receive dynamic-wide-content-code-inner"
 );
 console.log("    ✔ Code Block marking verified successfully.");
+
+console.log("  → Scenario 7: Live Preview fenced code block widths (Issue #3)");
+const { outputFiles } = await esbuild.build({
+  entryPoints: ["src/live-preview-code.ts"],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  write: false,
+  logLevel: "silent"
+});
+const liveCode = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const scan = (text, tabSize = 4) => liveCode.findFencedCodeBlocks(text.split("\n"), tabSize);
+
+assert.deepEqual(
+  scan("# Title\n```sh\necho hi\n```\ntext"),
+  [{ fromLine: 2, toLine: 4, columns: 7 }],
+  "A fenced block must span its fences and use its longest line as the shared width"
+);
+assert.equal(liveCode.columnCount("\tab\tc", 4), 9, "Tabs must expand to the next tab stop");
+assert.deepEqual(
+  scan("````md\n```\ninner\n```\n````\nafter"),
+  [{ fromLine: 1, toLine: 5, columns: 6 }],
+  "A shorter backtick fence must not close a longer one"
+);
+assert.deepEqual(
+  scan("~~~\n```\n~~~"),
+  [{ fromLine: 1, toLine: 3, columns: 3 }],
+  "A backtick fence must not close a tilde fence"
+);
+assert.deepEqual(
+  scan("```\ncode\n   ```\n```\nnext\n    ```"),
+  [{ fromLine: 1, toLine: 3, columns: 6 }, { fromLine: 4, toLine: 6, columns: 7 }],
+  "Closing fences may be indented up to three spaces, and an unclosed fence runs to the end"
+);
+assert.deepEqual(
+  scan("- item\n  ```js\n  code\n  ```"),
+  [],
+  "Indented fences (code inside lists) must be left alone"
+);
+assert.deepEqual(
+  scan("```inline`code```\ntext"),
+  [],
+  "A backtick fence whose info string contains a backtick is not a fence"
+);
+
+const liveCodeRule = cssContent.match(/\.cm-line\.HyperMD-codeblock\.dynamic-wide-content-code-line:not\(\.HyperMD-list-line\)\s*\{([^}]*)\}/);
+assert(liveCodeRule, "styles.css must widen only Obsidian code lines that the plugin decorated, outside lists");
+assert(
+  liveCodeRule[1].includes("var(--dynamic-wide-content-code-columns, 0)") &&
+  liveCodeRule[1].includes("var(--dynamic-wide-content-max)") &&
+  liveCodeRule[1].includes("transform: translateX(-50%)"),
+  "Live Preview code lines must share a width from the block's longest line, capped at the wide max, and be centered"
+);
+assert(
+  !/margin/.test(liveCodeRule[1]),
+  "Live Preview code lines must not use margins; Obsidian forces margin: 0 !important on editor lines"
+);
+assert(
+  mainJsContent.includes("registerEditorExtension") && mainJsContent.includes("dynamic-wide-content-code-line"),
+  "main.js must register the Live Preview code block editor extension"
+);
+console.log("    ✔ Live Preview fenced code block widths verified successfully.");
 
 console.log("\n🎉 ALL TESTS PASSED SUCCESSFULLY! Production ready.");

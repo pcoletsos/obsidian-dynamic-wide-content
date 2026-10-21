@@ -6,6 +6,7 @@ import {
   Setting,
   SettingDefinitionItem
 } from "obsidian";
+import { liveCodeBlockWidths } from "./live-preview-code";
 
 interface DynamicWideContentSettings {
   maxWidth: number;
@@ -166,6 +167,7 @@ export default class DynamicWideContentPlugin extends Plugin {
     this.registerMarkdownPostProcessor((el) => {
       markWideContent(el);
     });
+    this.registerEditorExtension(liveCodeBlockWidths);
 
     this.registerEvent(
       this.app.workspace.on("layout-change", () => {
