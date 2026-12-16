@@ -145,3 +145,7 @@ body.dynamic-wide-content.dynamic-wide-content-diagrams .block-language-plantuml
 body.dynamic-wide-content.dynamic-wide-content-diagrams .plantuml-preview-view svg[style*="width"] {
   max-width: none;
 }
+
+body.dynamic-wide-content > div.app-container > div.horizontal-main-container > div > div.workspace-split.mod-vertical.mod-root > div > div.workspace-tab-container > div > div > div.view-content > div.markdown-source-view.cm-s-obsidian.mod-cm6.node-insert-event.is-readable-line-width.is-folding.show-properties > div > div.cm-scroller > div.cm-sizer.dynamic-wide-content-overflow-visible > div.cm-contentContainer.dynamic-wide-content-overflow-visible > div > div > img {
+	display: none !important;
+}
