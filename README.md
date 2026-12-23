@@ -12,7 +12,8 @@ Only genuinely wide blocks break out into a wider scrollable frame.
 
 - Preserves Obsidian's normal comfortable reading width.
 - Expands only wide Markdown tables, code blocks, Mermaid diagrams, PlantUML
-  diagrams, TaskNotes widgets (such as relationship Kanban boards), and image embeds.
+  diagrams, TaskNotes widgets (such as relationship Kanban boards), image embeds,
+  and embedded bases.
 - Adds horizontal scrolling inside the widened block frame when content is too
   wide for the pane.
 - Works in Reading view and Live Preview.
@@ -43,6 +44,8 @@ a full-width wall of text.
 - **Widen diagrams**: Allows Mermaid and PlantUML diagrams to use a wider frame.
 - **Widen images**: Allows embedded images to display wider than normal note
   text.
+- **Widen bases**: Allows embedded bases to break out of the normal reading
+  column. Bases inside callouts and embedded notes keep their normal width.
 - **Widen code blocks**: Allows preformatted code blocks to use a wider frame.
 - **Widen TaskNotes widgets**: Allows TaskNotes relationship boards and widgets
   to break out of the normal reading column.

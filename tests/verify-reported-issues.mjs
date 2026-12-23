@@ -181,4 +181,45 @@ console.log("  → Issue #7: CodeMirror widget buffers are not images");
 }
 console.log("    ✔ Widget buffers verified successfully.");
 
+console.log("  → Issue #8: Embedded bases are widened");
+{
+  const { document, plugin, insert } = await loadPlugin();
+  const base = el("div", "internal-embed bases-embed is-loaded");
+  const codeBlockBase = el("div", "block-language-base bases-embed");
+  const codeBlockEmbed = el("div", "cm-embed-block cm-lang-base", codeBlockBase);
+  const noteEmbed = el("div", "internal-embed markdown-embed");
+  const { view } = livePreview(base, codeBlockEmbed, noteEmbed);
+  insert(document, document.body, view);
+
+  assert(base.classes.has("dynamic-wide-content-base-block"), "![[name.base]] must be widened in Live Preview");
+  assert(codeBlockEmbed.classes.has("dynamic-wide-content-base-block"), "The outer block of a base code block must be widened");
+  assert(!codeBlockBase.classes.has("dynamic-wide-content-base-block"), "Only the outermost element of a base may be the wide block");
+  assert.deepEqual(pluginClasses(noteEmbed), [], "Note embeds must not be treated as bases");
+  assert(document.body.classes.has("dynamic-wide-content-bases"), "Bases must be widened by default, also for settings saved by older versions");
+
+  const readingBase = el("div", "internal-embed bases-embed");
+  plugin.postProcess(el("div", "markdown-rendered", readingBase));
+  assert(readingBase.classes.has("dynamic-wide-content-base-block"), "![[name.base]] must be widened in Reading view");
+
+  plugin.unload();
+  assert.deepEqual(pluginClasses(base), [], "Unloading the plugin must clean up bases");
+
+  const disabled = await loadPlugin({ widenBases: false });
+  assert(!disabled.document.body.classes.has("dynamic-wide-content-bases"), "The Widen bases setting must be able to turn it off");
+
+  const css = fs.readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const baseRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => selector.includes("base-block"));
+  assert.equal(baseRules.length, 2, "styles.css must have one rule for all bases and one for cards");
+  for (const [, selectors] of baseRules) {
+    for (const selector of selectors.trim().split(/,\n/)) {
+      assert(selector.includes("body.dynamic-wide-content.") && selector.includes(".dynamic-wide-content-bases "), "Base rules must depend on the setting");
+      assert(selector.includes(":not(.callout *, .markdown-embed *)"), "Bases in callouts and embedded notes must keep their width, their container clips them");
+    }
+  }
+  assert(baseRules[0][2].includes("max-width: var(--dynamic-wide-content-max);"), "Bases must be capped at the pane width like other wide blocks");
+  assert(baseRules[0][2].includes("min-width: var(--bases-embed-width, 100%);"), "Bases must not get narrower than Obsidian makes them on phones");
+  assert(baseRules[1][1].includes('[data-view-type="cards"]') && baseRules[1][2].includes("width: var(--dynamic-wide-content-max);"), "Cards need an explicit width, they have no content width");
+}
+console.log("    ✔ Embedded bases verified successfully.");
+
 console.log("\n🎉 REPORTED ISSUE TESTS PASSED!");
