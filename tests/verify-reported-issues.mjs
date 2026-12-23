@@ -68,7 +68,8 @@ class FakeElement {
 const el = (tagName, className, ...children) => new FakeElement(tagName, className, children);
 const fakeDocument = () => ({ body: el("body", "") });
 
-async function loadPlugin(savedSettings = {}) {
+// activeDocument is the window that has focus, which is not always the main one.
+async function loadPlugin(savedSettings = {}, activeDocument) {
   const document = fakeDocument();
   const observers = [];
   const handlers = {};
@@ -117,11 +118,12 @@ async function loadPlugin(savedSettings = {}) {
   const nodeRequire = createRequire(import.meta.url);
   const obsidian = { Plugin, PluginSettingTab: class {}, Setting: class {}, MarkdownView: class {} };
   const module = { exports: {} };
-  new Function("require", "module", "exports", "document", "MutationObserver", "Node", fs.readFileSync("main.js", "utf8"))(
+  new Function("require", "module", "exports", "document", "activeDocument", "MutationObserver", "Node", fs.readFileSync("main.js", "utf8"))(
     (id) => (id === "obsidian" ? obsidian : nodeRequire(id)),
     module,
     module.exports,
     document,
+    activeDocument ?? document,
     MutationObserver,
     { ELEMENT_NODE: 1 }
   );
@@ -151,6 +153,45 @@ function livePreview(...content) {
 }
 
 const pluginClasses = (element) => [...element.classes].filter((name) => name.startsWith("dynamic-wide-content"));
+
+console.log("  → Issue #3: Live Preview content is watched in every window");
+{
+  const liveTable = () => {
+    const embed = el("div", "cm-embed-block cm-table-widget", el("table", "table-editor"));
+    return { embed, view: livePreview(embed).view };
+  };
+  const isWide = ({ embed }) => embed.classes.has("dynamic-wide-content-table-block");
+
+  // Another window has focus while the plugin loads.
+  const { document, handlers, layoutReady, insert } = await loadPlugin({}, fakeDocument());
+  layoutReady();
+
+  const first = liveTable();
+  insert(document, document.body, first.view);
+  assert(isWide(first), "The main window must be watched even if it did not have focus when the plugin loaded");
+
+  const rerendered = liveTable();
+  insert(document, first.embed.parentElement, rerendered.embed);
+  assert(isWide(rerendered), "Tables CodeMirror renders again must be widened without a manual refresh");
+
+  const unseen = liveTable();
+  document.body.append(unseen.view);
+  handlers["file-open"]();
+  assert(isWide(unseen), "Opening a note must rescan its content");
+
+  const popout = fakeDocument();
+  handlers["window-open"]({}, { document: popout });
+  const popoutTable = liveTable();
+  insert(popout, popout.body, popoutTable.view);
+  assert(isWide(popoutTable), "Popout windows must be watched too");
+  assert(popout.body.classes.has("dynamic-wide-content-live-preview"), "Popout windows must get the settings classes");
+
+  handlers["window-close"]({}, { document: popout });
+  const afterClose = liveTable();
+  insert(popout, popout.body, afterClose.view);
+  assert(!isWide(afterClose), "Closed windows must no longer be watched");
+}
+console.log("    ✔ Live Preview observers verified successfully.");
 
 console.log("  → Issue #7: CodeMirror widget buffers are not images");
 {
