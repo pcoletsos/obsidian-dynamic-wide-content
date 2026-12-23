@@ -152,6 +152,10 @@ function livePreview(...content) {
   return { view, cmContent };
 }
 
+// Every selector in styles.css with the declarations of its rule. Commas inside :is() and :not() do not split.
+const cssRules = [...fs.readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .flatMap(([, selectors, declarations]) => selectors.trim().split(/,\s*\n/).map((selector) => ({ selector: selector.trim(), declarations })));
+
 const pluginClasses = (element) => [...element.classes].filter((name) => name.startsWith("dynamic-wide-content"));
 
 console.log("  → Issue #3: Live Preview content is watched in every window");
@@ -262,5 +266,37 @@ console.log("  → Issue #8: Embedded bases are widened");
   assert(baseRules[1][1].includes('[data-view-type="cards"]') && baseRules[1][2].includes("width: var(--dynamic-wide-content-max);"), "Cards need an explicit width, they have no content width");
 }
 console.log("    ✔ Embedded bases verified successfully.");
+
+console.log("  → Images with an explicit size keep it");
+{
+  const { document, insert } = await loadPlugin();
+  const sized = el("img", "");
+  sized.attributes.width = "30";
+  const embed = el("div", "internal-embed image-embed", sized);
+  embed.attributes.width = "30";
+  insert(document, document.body, livePreview(el("div", "cm-line", embed)).view);
+  assert.equal(sized.getAttribute("width"), "30", "The plugin must not touch the width attribute Obsidian sets");
+
+  const forImages = cssRules.filter(({ selector }) => /dynamic-wide-content-image-(block|inner)/.test(selector));
+  const resets = forImages.filter(({ declarations }) => declarations.includes("width: auto;"));
+  assert.equal(resets.length, 3, "styles.css must still show unsized images at their natural width");
+  for (const { selector } of resets) {
+    assert(selector.includes("[width])"), `"${selector}" must skip images with a width attribute, or ![[image.png|30]] loses its size`);
+  }
+
+  const boxes = forImages.filter(({ declarations }) => /min-width: 100%;|overflow-x: auto;/.test(declarations));
+  assert.equal(boxes.length, 4, "Unsized images must still get a wide block in Reading view and in Live Preview");
+  for (const { selector } of boxes) {
+    assert(selector.includes(":not(:is([width], :has(img[width])))"), `"${selector}" must skip sized images, or inline ones are forced onto their own line`);
+  }
+
+  const sizedRules = forImages.filter((rule) => !resets.includes(rule) && !boxes.includes(rule));
+  assert(sizedRules.length > 0, "Sizes wider than the text column need their own rule");
+  for (const { selector, declarations } of sizedRules) {
+    assert(selector.endsWith("[width]"), `"${selector}" must only match images with a width attribute`);
+    assert(!/(^|[\s;])(width|height|display):/.test(declarations), "Sized images must keep the size and display Obsidian gives them");
+  }
+}
+console.log("    ✔ Sized images verified successfully.");
 
 console.log("\n🎉 REPORTED ISSUE TESTS PASSED!");
