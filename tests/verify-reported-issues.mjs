@@ -290,7 +290,7 @@ console.log("  → Images with an explicit size keep it");
     assert(selector.includes(":not(:is([width], :has(img[width])))"), `"${selector}" must skip sized images, or inline ones are forced onto their own line`);
   }
 
-  const sizedRules = forImages.filter((rule) => !resets.includes(rule) && !boxes.includes(rule));
+  const sizedRules = forImages.filter(({ selector }) => !/:not\([^)]*\[width\]/.test(selector));
   assert(sizedRules.length > 0, "Sizes wider than the text column need their own rule");
   for (const { selector, declarations } of sizedRules) {
     assert(/\[width\](:not\([^)]*\))?$/.test(selector), `"${selector}" must only match images with a width attribute`);
@@ -298,6 +298,21 @@ console.log("  → Images with an explicit size keep it");
   }
 }
 console.log("    ✔ Sized images verified successfully.");
+
+console.log("  → Image embeds in Reading view are centered, not only moved right");
+{
+  const { plugin } = await loadPlugin();
+  const embed = el("span", "internal-embed image-embed", el("img", ""));
+  plugin.postProcess(el("div", "markdown-rendered", el("p", "", embed)));
+  assert(embed.classes.has("dynamic-wide-content-image-block"), "The inline span of an image embed is the wide block in Reading view");
+
+  const display = cssRules.filter(({ selector, declarations }) => selector.includes(".dynamic-wide-content-image-block.image-embed") && declarations.includes("display: block;"));
+  assert.equal(display.length, 1, "Image embeds must be blocks in Reading view, a transform does nothing on an inline span");
+  assert(display[0].selector.includes(".dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered "), "The rule must depend on the settings");
+  assert(display[0].selector.includes(":not(:is([width], :has(img[width])))"), "Sized images must stay in the line of text");
+  assert(display[0].selector.includes(":not(.callout *, .markdown-embed *)"), "Images in callouts and embedded notes must stay as Obsidian shows them");
+}
+console.log("    ✔ Image embeds in Reading view verified successfully.");
 
 console.log("  → Wide blocks in callouts and embedded notes are not widened past them");
 {

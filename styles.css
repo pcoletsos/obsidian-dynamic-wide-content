@@ -151,6 +151,11 @@ body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-imag
   height: auto;
 }
 
+/* Reading view renders image embeds as inline spans. A transform does nothing there, so they would only move right. */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block.image-embed:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *) {
+  display: block;
+}
+
 /*
  * ![[image.png|300]] keeps its size and its place in the line. Only a size wider than the text column
  * takes up extra room, and the negative margins center it like other wide blocks.
