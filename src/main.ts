@@ -148,6 +148,8 @@ const DIAGRAM_CONTENT_SELECTOR = [
   "div[class*='plantuml']",
   "div[class*='puml']"
 ].join(", ");
+// CodeMirror puts an empty <img class="cm-widgetBuffer"> next to inline widgets and hidden syntax as a cursor helper.
+const IMAGE_SELECTOR = "img:not(.cm-widgetBuffer)";
 const IMAGE_CONTAINER_SELECTOR = ".el-embed-image, .internal-embed.image-embed, .image-embed";
 const TASKNOTES_SELECTOR = [
   ".tasknotes-relationships-widget",
@@ -625,7 +627,7 @@ function markImages(root: HTMLElement) {
     markMediaChildren(element);
   });
 
-  forEachMatch(root, "img", (image) => {
+  forEachMatch(root, IMAGE_SELECTOR, (image) => {
     if (!isMarkdownContent(image) || isDiagramContent(image)) return;
 
     const block = getWideBlock(image, IMAGE_CONTAINER_CLASSES);
@@ -654,7 +656,7 @@ function markWideInner(element: HTMLElement, innerClass: string) {
 }
 
 function markMediaChildren(element: HTMLElement) {
-  forEachMatch(element, "img, svg", (media) => {
+  forEachMatch(element, `${IMAGE_SELECTOR}, svg`, (media) => {
     markMedia(media);
   });
 }
