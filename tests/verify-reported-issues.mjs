@@ -293,10 +293,43 @@ console.log("  → Images with an explicit size keep it");
   const sizedRules = forImages.filter((rule) => !resets.includes(rule) && !boxes.includes(rule));
   assert(sizedRules.length > 0, "Sizes wider than the text column need their own rule");
   for (const { selector, declarations } of sizedRules) {
-    assert(selector.endsWith("[width]"), `"${selector}" must only match images with a width attribute`);
+    assert(/\[width\](:not\([^)]*\))?$/.test(selector), `"${selector}" must only match images with a width attribute`);
     assert(!/(^|[\s;])(width|height|display):/.test(declarations), "Sized images must keep the size and display Obsidian gives them");
   }
 }
 console.log("    ✔ Sized images verified successfully.");
+
+console.log("  → Wide blocks in callouts and embedded notes are not widened past them");
+{
+  // left: 50% with a transform, or the pane width as a limit, moves a block outside the callout that clips it.
+  const breaksOut = ({ declarations }) => declarations.includes("left: 50%;") || declarations.includes("var(--dynamic-wide-content-max)");
+  const blockRules = cssRules.filter((rule) => /dynamic-wide-content-\w+-block/.test(rule.selector) && breaksOut(rule));
+
+  for (const type of ["table", "code", "diagram", "image", "base", "tasknotes"]) {
+    for (const mode of ["reading", "live-preview"]) {
+      assert(
+        blockRules.some(({ selector }) => selector.includes(`.dynamic-wide-content-${mode}.`) && selector.includes(`.dynamic-wide-content-${type}-block`)),
+        `Top level ${type} blocks must still be widened (${mode})`
+      );
+    }
+  }
+  for (const { selector } of blockRules) {
+    assert(selector.includes(":not(.callout *, .markdown-embed *)"), `"${selector}" must skip callouts and embedded notes, they clip the left side`);
+  }
+
+  for (const type of ["table", "code", "diagram", "tasknotes"]) {
+    const inner = cssRules.filter(({ selector, declarations }) => selector.endsWith(`.dynamic-wide-content-${type}-inner`) && declarations.includes("overflow-x: auto;"));
+    assert.equal(inner.length, 2, `Wide ${type} content must stay scrollable in Reading view and in Live Preview`);
+    for (const { selector } of inner) {
+      assert(!selector.includes(":not("), `"${selector}" must also scroll in callouts and embedded notes`);
+    }
+  }
+
+  const naturalWidth = cssRules.filter(({ selector, declarations }) => selector.includes("image-block") && declarations.includes("width: auto;"));
+  for (const { selector } of naturalWidth) {
+    assert(selector.includes(":not(.callout *, .markdown-embed *)"), `"${selector}" must let images shrink to fit callouts and embedded notes`);
+  }
+}
+console.log("    ✔ Callouts and embedded notes verified successfully.");
 
 console.log("\n🎉 REPORTED ISSUE TESTS PASSED!");

@@ -26,19 +26,20 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview .markdown-source-vie
 }
 
 /*
+ * Callouts and embedded notes clip their content, so wide blocks inside them keep to the width they have there.
  * Images with an explicit size are left out here and handled below.
  * :is() is forgiving, so an engine without :has() still keeps the rest of these rules.
  */
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tables .markdown-rendered .dynamic-wide-content-table-block,
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-code .markdown-rendered .dynamic-wide-content-code-block,
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-diagrams .markdown-rendered .dynamic-wide-content-diagram-block,
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))),
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tasknotes .markdown-rendered .dynamic-wide-content-tasknotes-block,
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tables .markdown-source-view.mod-cm6 .dynamic-wide-content-table-block,
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-code .markdown-source-view.mod-cm6 .dynamic-wide-content-code-block,
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-diagrams .markdown-source-view.mod-cm6 .dynamic-wide-content-diagram-block,
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))),
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tasknotes .markdown-source-view.mod-cm6 .dynamic-wide-content-tasknotes-block {
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tables .markdown-rendered .dynamic-wide-content-table-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-code .markdown-rendered .dynamic-wide-content-code-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-diagrams .markdown-rendered .dynamic-wide-content-diagram-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tasknotes .markdown-rendered .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tables .markdown-source-view.mod-cm6 .dynamic-wide-content-table-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-code .markdown-source-view.mod-cm6 .dynamic-wide-content-code-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-diagrams .markdown-source-view.mod-cm6 .dynamic-wide-content-diagram-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tasknotes .markdown-source-view.mod-cm6 .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) {
   position: relative;
   left: 50%;
   width: max-content;
@@ -51,7 +52,6 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content
   box-sizing: border-box;
 }
 
-/* Callouts and embedded notes clip their content, so bases inside them keep Obsidian's own width. */
 body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *) {
   position: relative;
@@ -103,8 +103,8 @@ body.dynamic-wide-content.dynamic-wide-content-diagrams .block-language-puml-svg
   min-width: 100%;
 }
 
-body.dynamic-wide-content.dynamic-wide-content-tasknotes .is-readable-line-width .dynamic-wide-content-tasknotes-block.tasknotes-relationships-widget,
-body.dynamic-wide-content.dynamic-wide-content-tasknotes .is-readable-line-width .dynamic-wide-content-tasknotes-block.task-card-note-widget {
+body.dynamic-wide-content.dynamic-wide-content-tasknotes .is-readable-line-width .dynamic-wide-content-tasknotes-block.tasknotes-relationships-widget:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-tasknotes .is-readable-line-width .dynamic-wide-content-tasknotes-block.task-card-note-widget:not(.callout *, .markdown-embed *) {
   width: max-content;
   min-width: 100%;
   max-width: var(--dynamic-wide-content-max);
@@ -140,9 +140,9 @@ body.dynamic-wide-content.dynamic-wide-content-diagrams .dynamic-wide-content-di
 body.dynamic-wide-content.dynamic-wide-content-diagrams .dynamic-wide-content-diagram-block img.dynamic-wide-content-media,
 body.dynamic-wide-content.dynamic-wide-content-diagrams .block-language-plantuml img,
 body.dynamic-wide-content.dynamic-wide-content-diagrams .plantuml-preview-view img,
-body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block img.dynamic-wide-content-media:not([width]),
-body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block img:not([width]),
-body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block .dynamic-wide-content-media:not(svg, [width]) {
+body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block:not(.callout *, .markdown-embed *) img.dynamic-wide-content-media:not([width]),
+body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block:not(.callout *, .markdown-embed *) img:not([width]),
+body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-image-block:not(.callout *, .markdown-embed *) .dynamic-wide-content-media:not(svg, [width]) {
   display: block;
   margin-left: 0;
   margin-right: 0;
@@ -156,15 +156,15 @@ body.dynamic-wide-content.dynamic-wide-content-images .dynamic-wide-content-imag
  * takes up extra room, and the negative margins center it like other wide blocks.
  */
 @supports (width: attr(width px, 0px)) {
-  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width],
-  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width] {
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *),
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *) {
     margin-inline: min(0px, (100% - min(attr(width px, 0px), var(--dynamic-wide-content-max))) / 2);
   }
 
-  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered img.dynamic-wide-content-image-block[width],
-  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width] img[width],
-  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 img.dynamic-wide-content-image-block[width],
-  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width] img[width] {
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered img.dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *),
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *) img[width],
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 img.dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *),
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *) img[width] {
     max-width: var(--dynamic-wide-content-max);
   }
 }
