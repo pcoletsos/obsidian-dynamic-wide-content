@@ -15,6 +15,7 @@ interface DynamicWideContentSettings {
   widenCodeBlocks: boolean;
   widenDiagrams: boolean;
   widenImages: boolean;
+  widenBases: boolean;
   widenTaskNotes: boolean;
   noWrapTableCells: boolean;
   readingView: boolean;
@@ -26,6 +27,7 @@ type ToggleSetting =
   | "widenCodeBlocks"
   | "widenDiagrams"
   | "widenImages"
+  | "widenBases"
   | "widenTaskNotes"
   | "noWrapTableCells"
   | "readingView"
@@ -38,6 +40,7 @@ const DEFAULT_SETTINGS: DynamicWideContentSettings = {
   widenCodeBlocks: true,
   widenDiagrams: true,
   widenImages: true,
+  widenBases: true,
   widenTaskNotes: true,
   noWrapTableCells: true,
   readingView: true,
@@ -52,6 +55,7 @@ const BODY_CLASSES = [
   "dynamic-wide-content-code",
   "dynamic-wide-content-diagrams",
   "dynamic-wide-content-images",
+  "dynamic-wide-content-bases",
   "dynamic-wide-content-tasknotes",
   "dynamic-wide-content-nowrap-tables"
 ];
@@ -68,6 +72,7 @@ const DIAGRAM_BLOCK_CLASS = "dynamic-wide-content-diagram-block";
 const DIAGRAM_INNER_CLASS = "dynamic-wide-content-diagram-inner";
 const IMAGE_BLOCK_CLASS = "dynamic-wide-content-image-block";
 const IMAGE_INNER_CLASS = "dynamic-wide-content-image-inner";
+const BASE_BLOCK_CLASS = "dynamic-wide-content-base-block";
 const TASKNOTES_BLOCK_CLASS = "dynamic-wide-content-tasknotes-block";
 const TASKNOTES_INNER_CLASS = "dynamic-wide-content-tasknotes-inner";
 const MEDIA_CLASS = "dynamic-wide-content-media";
@@ -85,6 +90,7 @@ const MARKER_CLASSES = [
   DIAGRAM_INNER_CLASS,
   IMAGE_BLOCK_CLASS,
   IMAGE_INNER_CLASS,
+  BASE_BLOCK_CLASS,
   TASKNOTES_BLOCK_CLASS,
   TASKNOTES_INNER_CLASS,
   MEDIA_CLASS
@@ -101,6 +107,7 @@ const OVERFLOW_CONTAINER_CLASSES = [
 const TABLE_CONTAINER_CLASSES = ["el-table", "table-wrapper", "cm-table-widget"];
 const CODE_CONTAINER_CLASSES = ["el-pre"];
 const IMAGE_CONTAINER_CLASSES = ["el-embed-image", "image-embed"];
+const BASE_CONTAINER_CLASSES = ["bases-embed", "el-pre"];
 const TASKNOTES_CONTAINER_CLASSES = [
   "tasknotes-relationships-widget",
   "task-card-note-widget",
@@ -148,6 +155,8 @@ const DIAGRAM_CONTENT_SELECTOR = [
   "div[class*='plantuml']",
   "div[class*='puml']"
 ].join(", ");
+// CodeMirror puts an empty <img class="cm-widgetBuffer"> next to inline widgets and hidden syntax as a cursor helper.
+const IMAGE_SELECTOR = "img:not(.cm-widgetBuffer)";
 const IMAGE_CONTAINER_SELECTOR = ".el-embed-image, .internal-embed.image-embed, .image-embed";
 const TASKNOTES_SELECTOR = [
   ".tasknotes-relationships-widget",
@@ -257,6 +266,7 @@ export default class DynamicWideContentPlugin extends Plugin {
     body.classList.toggle("dynamic-wide-content-code", this.settings.widenCodeBlocks);
     body.classList.toggle("dynamic-wide-content-diagrams", this.settings.widenDiagrams);
     body.classList.toggle("dynamic-wide-content-images", this.settings.widenImages);
+    body.classList.toggle("dynamic-wide-content-bases", this.settings.widenBases);
     body.classList.toggle("dynamic-wide-content-tasknotes", this.settings.widenTaskNotes);
     body.classList.toggle("dynamic-wide-content-nowrap-tables", this.settings.noWrapTableCells);
   }
@@ -393,6 +403,14 @@ class DynamicWideContentSettingTab extends PluginSettingTab {
             }
           },
           {
+            name: "Widen bases",
+            desc: "Allow embedded bases to break out of the normal reading column.",
+            control: {
+              type: "toggle",
+              key: "widenBases"
+            }
+          },
+          {
             name: "Widen code blocks",
             desc: "Allow preformatted code blocks to use a wider scrollable frame.",
             control: {
@@ -480,6 +498,7 @@ class DynamicWideContentSettingTab extends PluginSettingTab {
     addToggle(containerEl, "Widen tables", "Allow Markdown tables to break out of the normal reading column.", this.plugin, "widenTables");
     addToggle(containerEl, "Widen diagrams", "Allow Mermaid and PlantUML diagrams to use a wider scrollable frame.", this.plugin, "widenDiagrams");
     addToggle(containerEl, "Widen images", "Allow embedded images to display wider than normal note text.", this.plugin, "widenImages");
+    addToggle(containerEl, "Widen bases", "Allow embedded bases to break out of the normal reading column.", this.plugin, "widenBases");
     addToggle(containerEl, "Widen code blocks", "Allow preformatted code blocks to use a wider scrollable frame.", this.plugin, "widenCodeBlocks");
     addToggle(containerEl, "Widen TaskNotes widgets", "Allow TaskNotes relationship boards and widgets to break out of the normal reading column.", this.plugin, "widenTaskNotes");
     addToggle(containerEl, "Keep table cells on one line", "Prevents wide tables from wrapping every cell into tall unreadable rows.", this.plugin, "noWrapTableCells");
@@ -516,6 +535,7 @@ function normalizeSettings(saved: unknown): DynamicWideContentSettings {
     widenCodeBlocks: booleanSetting(value.widenCodeBlocks, DEFAULT_SETTINGS.widenCodeBlocks),
     widenDiagrams: booleanSetting(value.widenDiagrams, DEFAULT_SETTINGS.widenDiagrams),
     widenImages: booleanSetting(value.widenImages, DEFAULT_SETTINGS.widenImages),
+    widenBases: booleanSetting(value.widenBases, DEFAULT_SETTINGS.widenBases),
     widenTaskNotes: booleanSetting(value.widenTaskNotes, DEFAULT_SETTINGS.widenTaskNotes),
     noWrapTableCells: booleanSetting(value.noWrapTableCells, DEFAULT_SETTINGS.noWrapTableCells),
     readingView: booleanSetting(value.readingView, DEFAULT_SETTINGS.readingView),
@@ -541,6 +561,7 @@ function markWideContent(root: HTMLElement) {
   markCodeBlocks(root);
   markDiagrams(root);
   markImages(root);
+  markBases(root);
   markTaskNotes(root);
 }
 
@@ -625,12 +646,20 @@ function markImages(root: HTMLElement) {
     markMediaChildren(element);
   });
 
-  forEachMatch(root, "img", (image) => {
+  forEachMatch(root, IMAGE_SELECTOR, (image) => {
     if (!isMarkdownContent(image) || isDiagramContent(image)) return;
 
     const block = getWideBlock(image, IMAGE_CONTAINER_CLASSES);
     markWideBlock(block, IMAGE_BLOCK_CLASS);
     markMedia(image);
+  });
+}
+
+function markBases(root: HTMLElement) {
+  forEachMatch(root, ".bases-embed", (element) => {
+    if (!isMarkdownContent(element)) return;
+
+    markWideBlock(getWideBlock(element, BASE_CONTAINER_CLASSES), BASE_BLOCK_CLASS);
   });
 }
 
@@ -654,7 +683,7 @@ function markWideInner(element: HTMLElement, innerClass: string) {
 }
 
 function markMediaChildren(element: HTMLElement) {
-  forEachMatch(element, "img, svg", (media) => {
+  forEachMatch(element, `${IMAGE_SELECTOR}, svg`, (media) => {
     markMedia(media);
   });
 }

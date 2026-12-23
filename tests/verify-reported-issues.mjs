@@ -1,0 +1,266 @@
+// Runs the built main.js against a small fake DOM, so these tests cover the shipped code rather than a copy of it.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+
+console.log("🚀 Verifying user-reported issues against the built plugin...");
+
+class FakeElement {
+  constructor(tagName, className = "", children = []) {
+    this.tagName = tagName.toUpperCase();
+    this.nodeType = 1;
+    this.parentElement = null;
+    this.children = [];
+    this.attributes = {};
+    this.style = { setProperty() {}, removeProperty() {} };
+    const classes = new Set(className.split(/\s+/).filter(Boolean));
+    this.classList = {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name),
+      toggle: (name, force = !classes.has(name)) => (force ? classes.add(name) : classes.delete(name))
+    };
+    this.classes = classes;
+    children.forEach((child) => this.append(child));
+  }
+
+  append(child) {
+    child.parentElement = this;
+    this.children.push(child);
+    return child;
+  }
+
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+
+  matches(selector) {
+    return selector.split(",").some((part) => this.matchesCompound(part.trim()));
+  }
+
+  matchesCompound(selector) {
+    const negated = [];
+    const positive = selector.replace(/:not\(\.([\w-]+)\)/g, (_, name) => {
+      negated.push(name);
+      return "";
+    });
+    const tokens = positive.match(/\.[\w-]+|\[[^\]]+\]|^[a-z]+/g) ?? [];
+    assert.equal(tokens.join(""), positive, `The fake DOM does not support the selector "${selector}"`);
+
+    return negated.every((name) => !this.classes.has(name)) && tokens.every((token) => {
+      if (token.startsWith(".")) return this.classes.has(token.slice(1));
+      if (!token.startsWith("[")) return this.tagName === token.toUpperCase();
+
+      const [, name, operator, value] = token.match(/^\[([\w-]+)(\*?=)['"](.*)['"]\]$/);
+      const actual = name === "class" ? [...this.classes].join(" ") : this.getAttribute(name) ?? "";
+      return operator === "=" ? actual === value : actual.includes(value);
+    });
+  }
+
+  querySelectorAll(selector) {
+    return this.children.flatMap((child) => [
+      ...(child.matches(selector) ? [child] : []),
+      ...child.querySelectorAll(selector)
+    ]);
+  }
+}
+
+const el = (tagName, className, ...children) => new FakeElement(tagName, className, children);
+const fakeDocument = () => ({ body: el("body", "") });
+
+// activeDocument is the window that has focus, which is not always the main one.
+async function loadPlugin(savedSettings = {}, activeDocument) {
+  const document = fakeDocument();
+  const observers = [];
+  const handlers = {};
+  let layoutReady = () => {};
+
+  class MutationObserver {
+    constructor(callback) {
+      this.callback = callback;
+      this.target = null;
+      observers.push(this);
+    }
+    observe(target) {
+      this.target = target;
+    }
+    disconnect() {
+      this.target = null;
+    }
+  }
+
+  class Plugin {
+    constructor() {
+      this.app = {
+        workspace: {
+          on: (name, handler) => (handlers[name] = handler),
+          onLayoutReady: (callback) => (layoutReady = callback),
+          getLeavesOfType: () => [],
+          iterateAllLeaves: () => {}
+        }
+      };
+    }
+    loadData() {
+      return Promise.resolve(savedSettings);
+    }
+    registerMarkdownPostProcessor(callback) {
+      this.postProcess = callback;
+    }
+    register(callback) {
+      this.unload = callback;
+    }
+    registerEvent() {}
+    registerEditorExtension() {}
+    addSettingTab() {}
+    addCommand() {}
+  }
+
+  const nodeRequire = createRequire(import.meta.url);
+  const obsidian = { Plugin, PluginSettingTab: class {}, Setting: class {}, MarkdownView: class {} };
+  const module = { exports: {} };
+  new Function("require", "module", "exports", "document", "activeDocument", "MutationObserver", "Node", fs.readFileSync("main.js", "utf8"))(
+    (id) => (id === "obsidian" ? obsidian : nodeRequire(id)),
+    module,
+    module.exports,
+    document,
+    activeDocument ?? document,
+    MutationObserver,
+    { ELEMENT_NODE: 1 }
+  );
+
+  const plugin = new module.exports.default();
+  await plugin.onload();
+
+  return {
+    plugin,
+    document,
+    handlers,
+    layoutReady: () => layoutReady(),
+    // Adds a node the way Obsidian does after load: only an observer still attached to that body can see it.
+    insert(doc, parent, node) {
+      parent.append(node);
+      for (const observer of observers) {
+        if (observer.target === doc.body) observer.callback([{ addedNodes: [node] }]);
+      }
+    }
+  };
+}
+
+function livePreview(...content) {
+  const cmContent = el("div", "cm-content", ...content);
+  const view = el("div", "markdown-source-view mod-cm6 is-live-preview", el("div", "cm-sizer", el("div", "cm-contentContainer", cmContent)));
+  return { view, cmContent };
+}
+
+const pluginClasses = (element) => [...element.classes].filter((name) => name.startsWith("dynamic-wide-content"));
+
+console.log("  → Issue #3: Live Preview content is watched in every window");
+{
+  const liveTable = () => {
+    const embed = el("div", "cm-embed-block cm-table-widget", el("table", "table-editor"));
+    return { embed, view: livePreview(embed).view };
+  };
+  const isWide = ({ embed }) => embed.classes.has("dynamic-wide-content-table-block");
+
+  // Another window has focus while the plugin loads.
+  const { document, handlers, layoutReady, insert } = await loadPlugin({}, fakeDocument());
+  layoutReady();
+
+  const first = liveTable();
+  insert(document, document.body, first.view);
+  assert(isWide(first), "The main window must be watched even if it did not have focus when the plugin loaded");
+
+  const rerendered = liveTable();
+  insert(document, first.embed.parentElement, rerendered.embed);
+  assert(isWide(rerendered), "Tables CodeMirror renders again must be widened without a manual refresh");
+
+  const unseen = liveTable();
+  document.body.append(unseen.view);
+  handlers["file-open"]();
+  assert(isWide(unseen), "Opening a note must rescan its content");
+
+  const popout = fakeDocument();
+  handlers["window-open"]({}, { document: popout });
+  const popoutTable = liveTable();
+  insert(popout, popout.body, popoutTable.view);
+  assert(isWide(popoutTable), "Popout windows must be watched too");
+  assert(popout.body.classes.has("dynamic-wide-content-live-preview"), "Popout windows must get the settings classes");
+
+  handlers["window-close"]({}, { document: popout });
+  const afterClose = liveTable();
+  insert(popout, popout.body, afterClose.view);
+  assert(!isWide(afterClose), "Closed windows must no longer be watched");
+}
+console.log("    ✔ Live Preview observers verified successfully.");
+
+console.log("  → Issue #7: CodeMirror widget buffers are not images");
+{
+  const { document, insert } = await loadPlugin();
+  const buffers = [el("img", "cm-widgetBuffer"), el("img", "cm-widgetBuffer")];
+  const photo = el("img", "");
+  const embed = el("div", "internal-embed image-embed", photo);
+  const externalImage = el("img", "");
+  const { view } = livePreview(
+    el("div", "cm-line", buffers[0], el("span", "cm-em"), buffers[1]),
+    embed,
+    el("div", "cm-line", externalImage)
+  );
+
+  insert(document, document.body, view);
+
+  for (const buffer of buffers) {
+    assert.deepEqual(pluginClasses(buffer), [], "img.cm-widgetBuffer must be left alone, or it shows up as an empty rectangle");
+  }
+
+  const lateBuffer = el("img", "cm-widgetBuffer");
+  insert(document, embed.parentElement.children[0], lateBuffer);
+  assert.deepEqual(pluginClasses(lateBuffer), [], "Buffers CodeMirror adds while typing must be left alone too");
+
+  assert(embed.classes.has("dynamic-wide-content-image-block"), "Real image embeds must still be widened");
+  assert(photo.classes.has("dynamic-wide-content-media"), "The image inside an embed must still be marked as media");
+  assert(externalImage.classes.has("dynamic-wide-content-image-block"), "Plain images must still be widened");
+}
+console.log("    ✔ Widget buffers verified successfully.");
+
+console.log("  → Issue #8: Embedded bases are widened");
+{
+  const { document, plugin, insert } = await loadPlugin();
+  const base = el("div", "internal-embed bases-embed is-loaded");
+  const codeBlockBase = el("div", "block-language-base bases-embed");
+  const codeBlockEmbed = el("div", "cm-embed-block cm-lang-base", codeBlockBase);
+  const noteEmbed = el("div", "internal-embed markdown-embed");
+  const { view } = livePreview(base, codeBlockEmbed, noteEmbed);
+  insert(document, document.body, view);
+
+  assert(base.classes.has("dynamic-wide-content-base-block"), "![[name.base]] must be widened in Live Preview");
+  assert(codeBlockEmbed.classes.has("dynamic-wide-content-base-block"), "The outer block of a base code block must be widened");
+  assert(!codeBlockBase.classes.has("dynamic-wide-content-base-block"), "Only the outermost element of a base may be the wide block");
+  assert.deepEqual(pluginClasses(noteEmbed), [], "Note embeds must not be treated as bases");
+  assert(document.body.classes.has("dynamic-wide-content-bases"), "Bases must be widened by default, also for settings saved by older versions");
+
+  const readingBase = el("div", "internal-embed bases-embed");
+  plugin.postProcess(el("div", "markdown-rendered", readingBase));
+  assert(readingBase.classes.has("dynamic-wide-content-base-block"), "![[name.base]] must be widened in Reading view");
+
+  plugin.unload();
+  assert.deepEqual(pluginClasses(base), [], "Unloading the plugin must clean up bases");
+
+  const disabled = await loadPlugin({ widenBases: false });
+  assert(!disabled.document.body.classes.has("dynamic-wide-content-bases"), "The Widen bases setting must be able to turn it off");
+
+  const css = fs.readFileSync("styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const baseRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => selector.includes("base-block"));
+  assert.equal(baseRules.length, 2, "styles.css must have one rule for all bases and one for cards");
+  for (const [, selectors] of baseRules) {
+    for (const selector of selectors.trim().split(/,\n/)) {
+      assert(selector.includes("body.dynamic-wide-content.") && selector.includes(".dynamic-wide-content-bases "), "Base rules must depend on the setting");
+      assert(selector.includes(":not(.callout *, .markdown-embed *)"), "Bases in callouts and embedded notes must keep their width, their container clips them");
+    }
+  }
+  assert(baseRules[0][2].includes("max-width: var(--dynamic-wide-content-max);"), "Bases must be capped at the pane width like other wide blocks");
+  assert(baseRules[0][2].includes("min-width: var(--bases-embed-width, 100%);"), "Bases must not get narrower than Obsidian makes them on phones");
+  assert(baseRules[1][1].includes('[data-view-type="cards"]') && baseRules[1][2].includes("width: var(--dynamic-wide-content-max);"), "Cards need an explicit width, they have no content width");
+}
+console.log("    ✔ Embedded bases verified successfully.");
+
+console.log("\n🎉 REPORTED ISSUE TESTS PASSED!");

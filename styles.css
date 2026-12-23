@@ -47,6 +47,24 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content
   box-sizing: border-box;
 }
 
+/* Callouts and embedded notes clip their content, so bases inside them keep Obsidian's own width. */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *) {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  min-width: var(--bases-embed-width, 100%);
+  max-width: var(--dynamic-wide-content-max);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+}
+
+/* Cards are laid out to fit their container, so they have no wide content width of their own. */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):has(.bases-view[data-view-type="cards"]),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):has(.bases-view[data-view-type="cards"]) {
+  width: var(--dynamic-wide-content-max);
+}
+
 body.dynamic-wide-content.dynamic-wide-content-tables .markdown-rendered .dynamic-wide-content-table-inner,
 body.dynamic-wide-content.dynamic-wide-content-code .markdown-rendered .dynamic-wide-content-code-inner,
 body.dynamic-wide-content.dynamic-wide-content-diagrams .markdown-rendered .dynamic-wide-content-diagram-inner,
