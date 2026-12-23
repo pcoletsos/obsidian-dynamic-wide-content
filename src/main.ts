@@ -76,6 +76,7 @@ const BASE_BLOCK_CLASS = "dynamic-wide-content-base-block";
 const TASKNOTES_BLOCK_CLASS = "dynamic-wide-content-tasknotes-block";
 const TASKNOTES_INNER_CLASS = "dynamic-wide-content-tasknotes-inner";
 const MEDIA_CLASS = "dynamic-wide-content-media";
+const IMAGE_WIDTH_PROPERTY = "--dynamic-wide-content-image-width";
 
 const MARKER_CLASSES = [
   OVERFLOW_CLASS,
@@ -571,6 +572,10 @@ function clearWideContentMarkers(root: HTMLElement) {
     if (element.tagName.toLowerCase() === "svg") {
       element.style.removeProperty("width");
     }
+    if (element.tagName.toLowerCase() === "img") {
+      element.removeEventListener("load", updateImageWidth);
+      element.style.removeProperty(IMAGE_WIDTH_PROPERTY);
+    }
   });
 }
 
@@ -652,7 +657,26 @@ function markImages(root: HTMLElement) {
     const block = getWideBlock(image, IMAGE_CONTAINER_CLASSES);
     markWideBlock(block, IMAGE_BLOCK_CLASS);
     markMedia(image);
+    if (block === image) {
+      trackImageWidth(image as HTMLImageElement);
+    }
   });
+}
+
+// An image without an embed around it is its own wide block, and CSS cannot tell how wide its file is.
+function trackImageWidth(image: HTMLImageElement) {
+  image.addEventListener("load", updateImageWidth);
+  setImageWidth(image);
+}
+
+function updateImageWidth(event: Event) {
+  setImageWidth(event.currentTarget as HTMLImageElement);
+}
+
+function setImageWidth(image: HTMLImageElement) {
+  if (image.naturalWidth > 0) {
+    image.style.setProperty(IMAGE_WIDTH_PROPERTY, `${image.naturalWidth}px`);
+  }
 }
 
 function markBases(root: HTMLElement) {

@@ -45,7 +45,7 @@ a full-width wall of text.
 - **Widen images**: Allows embedded images to display wider than normal note
   text.
 - **Widen bases**: Allows embedded bases to break out of the normal reading
-  column. Bases inside callouts and embedded notes keep their normal width.
+  column.
 - **Widen code blocks**: Allows preformatted code blocks to use a wider frame.
 - **Widen TaskNotes widgets**: Allows TaskNotes relationship boards and widgets
   to break out of the normal reading column.
@@ -53,6 +53,9 @@ a full-width wall of text.
   wrapped rows.
 - **Reading view support**: Applies widening in Reading view.
 - **Live Preview support**: Applies widening in Live Preview rendered embeds.
+
+Callouts and embedded notes clip anything wider than themselves, so content
+inside them keeps its normal width and scrolls if it does not fit.
 
 ## Manual Installation
 
