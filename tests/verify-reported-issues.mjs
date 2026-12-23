@@ -12,7 +12,12 @@ class FakeElement {
     this.parentElement = null;
     this.children = [];
     this.attributes = {};
-    this.style = { setProperty() {}, removeProperty() {} };
+    this.styles = {};
+    this.style = {
+      setProperty: (name, value) => (this.styles[name] = value),
+      removeProperty: (name) => delete this.styles[name]
+    };
+    this.listeners = {};
     const classes = new Set(className.split(/\s+/).filter(Boolean));
     this.classList = {
       add: (...names) => names.forEach((name) => classes.add(name)),
@@ -28,6 +33,19 @@ class FakeElement {
     child.parentElement = this;
     this.children.push(child);
     return child;
+  }
+
+  addEventListener(type, listener) {
+    (this.listeners[type] ??= new Set()).add(listener);
+  }
+
+  removeEventListener(type, listener) {
+    this.listeners[type]?.delete(listener);
+  }
+
+  load(naturalWidth) {
+    this.naturalWidth = naturalWidth;
+    this.listeners.load?.forEach((listener) => listener({ currentTarget: this }));
   }
 
   getAttribute(name) {
@@ -287,13 +305,13 @@ console.log("  → Images with an explicit size keep it");
   const boxes = forImages.filter(({ declarations }) => /min-width: 100%;|overflow-x: auto;/.test(declarations));
   assert.equal(boxes.length, 4, "Unsized images must still get a wide block in Reading view and in Live Preview");
   for (const { selector } of boxes) {
-    assert(selector.includes(":not(:is([width], :has(img[width])))"), `"${selector}" must skip sized images, or inline ones are forced onto their own line`);
+    assert(/:not\(:is\((img, )?\[width\], :has\(img\[width\]\)\)\)/.test(selector), `"${selector}" must skip sized images, or inline ones are forced onto their own line`);
   }
 
   const sizedRules = forImages.filter(({ selector }) => !/:not\([^)]*\[width\]/.test(selector));
   assert(sizedRules.length > 0, "Sizes wider than the text column need their own rule");
   for (const { selector, declarations } of sizedRules) {
-    assert(/\[width\](:not\([^)]*\))?$/.test(selector), `"${selector}" must only match images with a width attribute`);
+    assert(/\[width\](:not\([^)]*\))*$/.test(selector), `"${selector}" must only match images with a width attribute`);
     assert(!/(^|[\s;])(width|height|display):/.test(declarations), "Sized images must keep the size and display Obsidian gives them");
   }
 }
@@ -313,6 +331,44 @@ console.log("  → Image embeds in Reading view are centered, not only moved rig
   assert(display[0].selector.includes(":not(.callout *, .markdown-embed *)"), "Images in callouts and embedded notes must stay as Obsidian shows them");
 }
 console.log("    ✔ Image embeds in Reading view verified successfully.");
+
+console.log("  → Images without an embed around them are not stretched");
+{
+  const { plugin, document, insert } = await loadPlugin();
+  const property = "--dynamic-wide-content-image-width";
+  const image = el("img", "");
+  const section = el("div", "markdown-rendered", el("p", "", image));
+  plugin.postProcess(section);
+  assert(image.classes.has("dynamic-wide-content-image-block"), "Without an embed the image itself is the wide block");
+  assert.equal(image.styles[property], undefined, "The width is not known before the image has loaded");
+
+  image.load(1400);
+  assert.equal(image.styles[property], "1400px", "The width must be stored once the image has loaded, CSS needs it to center wide images");
+
+  insert(document, document.body, section);
+  assert.equal(image.listeners.load.size, 1, "Marking an image again must not add more listeners");
+
+  const embedded = el("img", "");
+  plugin.postProcess(el("div", "markdown-rendered", el("span", "internal-embed image-embed", embedded)));
+  embedded.load(1400);
+  assert.equal(embedded.styles[property], undefined, "Images inside an embed do not need it");
+
+  plugin.unload();
+  assert.equal(image.styles[property], undefined, "Unloading the plugin must clean up the stored width");
+  image.load(1400);
+  assert.equal(image.styles[property], undefined, "Unloading the plugin must remove the listener");
+
+  for (const { selector } of cssRules.filter(({ selector, declarations }) => selector.includes("image-block") && declarations.includes("min-width: 100%;"))) {
+    assert(selector.includes(":not(:is(img, "), `"${selector}" must skip the image itself, or min-width scales small images up to the column`);
+  }
+
+  const margins = cssRules.filter(({ selector, declarations }) => selector.includes("image-block") && declarations.includes("margin-inline: min(0px,"));
+  assert.equal(margins.filter(({ declarations }) => declarations.includes(`var(${property}, 0px)`)).length, 2, "Wide images must be centered in Reading view and in Live Preview");
+  for (const { selector } of margins) {
+    assert(selector.includes(":not(td *, th *)"), `"${selector}" must skip table cells, negative margins cut the image off there`);
+  }
+}
+console.log("    ✔ Images without an embed verified successfully.");
 
 console.log("  → Wide blocks in callouts and embedded notes are not widened past them");
 {

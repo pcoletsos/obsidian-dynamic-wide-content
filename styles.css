@@ -27,18 +27,18 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview .markdown-source-vie
 
 /*
  * Callouts and embedded notes clip their content, so wide blocks inside them keep to the width they have there.
- * Images with an explicit size are left out here and handled below.
+ * Images with an explicit size and images without an embed around them are left out here and handled below.
  * :is() is forgiving, so an engine without :has() still keeps the rest of these rules.
  */
 body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tables .markdown-rendered .dynamic-wide-content-table-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-code .markdown-rendered .dynamic-wide-content-code-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-diagrams .markdown-rendered .dynamic-wide-content-diagram-block:not(.callout *, .markdown-embed *),
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block:not(:is(img, [width], :has(img[width]))):not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tasknotes .markdown-rendered .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tables .markdown-source-view.mod-cm6 .dynamic-wide-content-table-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-code .markdown-source-view.mod-cm6 .dynamic-wide-content-code-block:not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-diagrams .markdown-source-view.mod-cm6 .dynamic-wide-content-diagram-block:not(.callout *, .markdown-embed *),
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block:not(:is(img, [width], :has(img[width]))):not(.callout *, .markdown-embed *),
 body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tasknotes .markdown-source-view.mod-cm6 .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) {
   position: relative;
   left: 50%;
@@ -157,12 +157,27 @@ body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-imag
 }
 
 /*
+ * Without an embed around it the image itself is the wide block, so a minimum width would scale small ones up.
+ * They keep their size and place in the line, and the plugin stores the file's width to center wider ones.
+ */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered img.dynamic-wide-content-image-block:not([width]):not(.callout *, .markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 img.dynamic-wide-content-image-block:not([width]):not(.callout *, .markdown-embed *) {
+  max-width: var(--dynamic-wide-content-max);
+}
+
+/* Table cells grow to fit their image. Negative margins would make them too narrow for it. */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered img.dynamic-wide-content-image-block:not([width]):not(.callout *, .markdown-embed *):not(td *, th *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 img.dynamic-wide-content-image-block:not([width]):not(.callout *, .markdown-embed *):not(td *, th *) {
+  margin-inline: min(0px, (100% - min(var(--dynamic-wide-content-image-width, 0px), var(--dynamic-wide-content-max))) / 2);
+}
+
+/*
  * ![[image.png|300]] keeps its size and its place in the line. Only a size wider than the text column
  * takes up extra room, and the negative margins center it like other wide blocks.
  */
 @supports (width: attr(width px, 0px)) {
-  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *),
-  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *) {
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-images .markdown-rendered .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *):not(td *, th *),
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block[width]:not(.callout *, .markdown-embed *):not(td *, th *) {
     margin-inline: min(0px, (100% - min(attr(width px, 0px), var(--dynamic-wide-content-max))) / 2);
   }
 
