@@ -429,6 +429,17 @@ console.log("  → Small tables in Live Preview have no scrollbars");
 }
 console.log("    ✔ Small tables verified successfully.");
 
+console.log("  → The language label of a code block stays on top");
+{
+  const codeLine = ".cm-line.HyperMD-codeblock.dynamic-wide-content-code-line:not(.HyperMD-list-line)";
+  const lines = cssRules.find(({ selector, declarations }) => selector.endsWith(codeLine) && declarations.includes("transform: translateX(-50%);"));
+  assert(lines, "Code lines in Live Preview must be widened");
+  // Moving the lines puts each one above the line before it, and the label hangs down from the first line.
+  const first = cssRules.find(({ selector }) => selector === lines.selector.replace(".HyperMD-codeblock.", ".HyperMD-codeblock-begin."));
+  assert(first?.declarations.includes("z-index: 1;"), "The first line must be above the second, or that one covers half of the language label");
+}
+console.log("    ✔ Language label verified successfully.");
+
 console.log("  → Themes that center every block themselves (Minimal)");
 {
   const className = "dynamic-wide-content-centered-blocks";
