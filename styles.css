@@ -52,8 +52,9 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content
   box-sizing: border-box;
 }
 
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *),
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *) {
+/* A base inside the TaskNotes relationships widget fills the widget, which is the wide block there. */
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *) {
   position: relative;
   left: 50%;
   width: max-content;
@@ -64,9 +65,26 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content
 }
 
 /* Cards are laid out to fit their container, so they have no wide content width of their own. */
-body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):has(.bases-view[data-view-type="cards"]),
-body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):has(.bases-view[data-view-type="cards"]) {
+body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *):has(.bases-view[data-view-type="cards"]),
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .dynamic-wide-content-base-block:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *):has(.bases-view[data-view-type="cards"]) {
   width: var(--dynamic-wide-content-max);
+}
+
+/*
+ * TaskNotes makes its boards size containers, so they have no content width and stay as narrow as the column.
+ * Its compact layout for narrow screens needs those containers, so they are only lifted in wider panes.
+ */
+@container (min-width: 700px) {
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .bases-embed:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *):has(.tn-tasknotesKanban),
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-bases .markdown-rendered .bases-embed:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *) .tn-tasknotesKanban,
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tasknotes .markdown-rendered .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) .bases-embed:has(.tn-tasknotesKanban),
+  body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-tasknotes .markdown-rendered .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) .tn-tasknotesKanban,
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .bases-embed:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *):has(.tn-tasknotesKanban),
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-bases .markdown-source-view.mod-cm6 .bases-embed:not(.callout *, .markdown-embed *):not(.tasknotes-relationships-widget *) .tn-tasknotesKanban,
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tasknotes .markdown-source-view.mod-cm6 .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) .bases-embed:has(.tn-tasknotesKanban),
+  body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-tasknotes .markdown-source-view.mod-cm6 .dynamic-wide-content-tasknotes-block:not(.callout *, .markdown-embed *) .tn-tasknotesKanban {
+    container-type: normal;
+  }
 }
 
 body.dynamic-wide-content.dynamic-wide-content-tables .markdown-rendered .dynamic-wide-content-table-inner,

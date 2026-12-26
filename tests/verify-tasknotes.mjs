@@ -67,7 +67,7 @@ assert(
   "styles.css must keep a 100vw cap for engines without container query units (iOS 15), where 100cqw would drop the cap entirely"
 );
 
-const containerSelectors = [...cssContent.matchAll(/([^{}]+)\{[^{}]*container-type[^{}]*\}/g)].map((match) => match[1].trim());
+const containerSelectors = [...cssContent.matchAll(/([^{}]+)\{[^{}]*container-type:(?!\s*normal;)[^{}]*\}/g)].map((match) => match[1].trim());
 assert.deepEqual(
   containerSelectors,
   ['body.dynamic-wide-content .workspace-leaf-content[data-type="markdown"] > .view-content'],

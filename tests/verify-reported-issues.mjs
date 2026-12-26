@@ -342,6 +342,38 @@ console.log("  → Wide images in Live Preview do not make the note scroll sidew
 }
 console.log("    ✔ Wide images in Live Preview verified successfully.");
 
+console.log("  → TaskNotes boards can grow to the width of their columns");
+{
+  const { document, insert } = await loadPlugin();
+  const board = el("div", "tn-bases-integration tn-tasknotesKanban");
+  const base = el("div", "internal-embed bases-embed tasknotes-view-active", el("div", "bases-view", board));
+  const widget = el("div", "tasknotes-plugin tasknotes-relationships-widget", el("div", "relationships__bases-container", base));
+  insert(document, document.body, livePreview(widget).view);
+  assert(widget.classes.has("dynamic-wide-content-tasknotes-block"), "The relationships widget must be the wide block");
+
+  const css = fs.readFileSync("styles.css", "utf8").replace(/\r\n/g, "\n");
+  assert.match(css, /@container \(min-width: 700px\) \{\n[^{}]*\{\s*container-type: normal;\s*\}\n\}/, "Narrow panes must keep the containers, the compact TaskNotes toolbar depends on them");
+
+  const lifted = cssRules.filter(({ selector, declarations }) => selector.includes(".tn-tasknotesKanban") && declarations.includes("container-type: normal;"));
+  for (const mode of ["reading", "live-preview"]) {
+    for (const setting of ["bases", "tasknotes"]) {
+      const rules = lifted.filter(({ selector }) => selector.includes(`.dynamic-wide-content-${mode}.dynamic-wide-content-${setting} `));
+      assert(rules.some(({ selector }) => selector.endsWith(":has(.tn-tasknotesKanban)")), `The embed around a board must stop being a size container (${mode}, ${setting})`);
+      assert(rules.some(({ selector }) => selector.endsWith(" .tn-tasknotesKanban")), `The board must stop being a size container (${mode}, ${setting})`);
+    }
+  }
+  for (const { selector } of lifted) {
+    assert(selector.includes(":not(.callout *, .markdown-embed *)"), `"${selector}" must skip callouts and embedded notes, boards keep their width there`);
+  }
+
+  const insideWidget = cssRules.filter(({ selector, declarations }) => /base-block|\.dynamic-wide-content-bases .*tn-tasknotesKanban/.test(selector) && /left: 50%|width: var|container-type/.test(declarations));
+  assert(insideWidget.length > 0, "Bases must still be widened");
+  for (const { selector } of insideWidget) {
+    assert(selector.includes(":not(.tasknotes-relationships-widget *)"), `"${selector}" must skip the relationships widget, or its base is moved out of the widget`);
+  }
+}
+console.log("    ✔ TaskNotes boards verified successfully.");
+
 console.log("  → Images without an embed around them are not stretched");
 {
   const { plugin, document, insert } = await loadPlugin();
