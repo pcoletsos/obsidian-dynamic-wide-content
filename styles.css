@@ -156,6 +156,11 @@ body.dynamic-wide-content.dynamic-wide-content-reading.dynamic-wide-content-imag
   display: block;
 }
 
+/* Live Preview renders them as inline flex boxes. Moving those makes the whole note scroll sideways. */
+body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 .dynamic-wide-content-image-block.image-embed:not(:is([width], :has(img[width]))):not(.callout *, .markdown-embed *) {
+  display: flex;
+}
+
 /*
  * Without an embed around it the image itself is the wide block, so a minimum width would scale small ones up.
  * They keep their size and place in the line, and the plugin stores the file's width to center wider ones.

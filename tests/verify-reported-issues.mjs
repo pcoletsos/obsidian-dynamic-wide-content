@@ -332,6 +332,16 @@ console.log("  → Image embeds in Reading view are centered, not only moved rig
 }
 console.log("    ✔ Image embeds in Reading view verified successfully.");
 
+console.log("  → Wide images in Live Preview do not make the note scroll sideways");
+{
+  const display = cssRules.filter(({ selector, declarations }) => selector.includes(".dynamic-wide-content-image-block.image-embed") && declarations.includes("display: flex;"));
+  assert.equal(display.length, 1, "Image embeds must not stay inline-flex in Live Preview, moving them widens the area the note can scroll");
+  assert(display[0].selector.includes(".dynamic-wide-content-live-preview.dynamic-wide-content-images .markdown-source-view.mod-cm6 "), "The rule must depend on the settings");
+  assert(display[0].selector.includes(":not(:is([width], :has(img[width])))"), "Sized images must stay in the line of text");
+  assert(display[0].selector.includes(":not(.callout *, .markdown-embed *)"), "Images in callouts and embedded notes must stay as Obsidian shows them");
+}
+console.log("    ✔ Wide images in Live Preview verified successfully.");
+
 console.log("  → Images without an embed around them are not stretched");
 {
   const { plugin, document, insert } = await loadPlugin();
