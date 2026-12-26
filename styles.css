@@ -101,6 +101,15 @@ body.dynamic-wide-content.dynamic-wide-content-tasknotes .markdown-source-view.m
   overflow-x: auto;
 }
 
+/*
+ * The buttons that add a row or a column stick out of this wrapper. If it scrolls, even a small table gets scrollbars.
+ * The table widget around it scrolls already.
+ */
+body.dynamic-wide-content.dynamic-wide-content-tables .markdown-source-view.mod-cm6 .cm-table-widget > .table-wrapper.dynamic-wide-content-table-inner {
+  max-width: none;
+  overflow: visible;
+}
+
 body.dynamic-wide-content.dynamic-wide-content-tables .markdown-rendered table.dynamic-wide-content-table,
 body.dynamic-wide-content.dynamic-wide-content-tables .markdown-source-view.mod-cm6 table.dynamic-wide-content-table {
   width: max-content;

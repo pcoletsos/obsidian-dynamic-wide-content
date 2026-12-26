@@ -419,6 +419,16 @@ console.log("  → Images without an embed around them are not stretched");
 }
 console.log("    ✔ Images without an embed verified successfully.");
 
+console.log("  → Small tables in Live Preview have no scrollbars");
+{
+  const scrolls = cssRules.findIndex(({ selector, declarations }) => selector.endsWith(".mod-cm6 .dynamic-wide-content-table-inner") && declarations.includes("overflow-x: auto;"));
+  const open = cssRules.findIndex(({ selector }) => selector.endsWith(".mod-cm6 .cm-table-widget > .table-wrapper.dynamic-wide-content-table-inner"));
+  assert(open > scrolls, "The wrapper inside the table widget needs its own rule, after the one that makes it scroll");
+  assert(cssRules[open].declarations.includes("overflow: visible;"), "The buttons that add a row or a column stick out of the wrapper, so it must not scroll");
+  assert(cssRules[open].declarations.includes("max-width: none;"), "The wrapper must be as wide as the table, or the add column button covers the cells");
+}
+console.log("    ✔ Small tables verified successfully.");
+
 console.log("  → Themes that center every block themselves (Minimal)");
 {
   const className = "dynamic-wide-content-centered-blocks";
