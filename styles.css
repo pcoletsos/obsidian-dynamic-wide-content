@@ -145,9 +145,10 @@ body.dynamic-wide-content.dynamic-wide-content-live-preview.dynamic-wide-content
   position: relative;
   left: 50%;
   box-sizing: border-box;
+  /* 3em leaves room for the padding of themes that add line numbers. */
   width: clamp(
-    100%,
-    calc((var(--dynamic-wide-content-code-columns, 0) + 1) * 1ch + var(--size-4-4, 16px) + 2 * var(--code-border-width, 0px)),
+    var(--dynamic-wide-content-column, 100%),
+    calc((var(--dynamic-wide-content-code-columns, 0) + 1) * 1ch + max(var(--size-4-4, 16px), 3em) + 2 * var(--code-border-width, 0px)),
     var(--dynamic-wide-content-max)
   );
   max-width: none;
@@ -227,4 +228,28 @@ body.dynamic-wide-content.dynamic-wide-content-diagrams .dynamic-wide-content-di
 body.dynamic-wide-content.dynamic-wide-content-diagrams .block-language-plantuml svg[style*="width"],
 body.dynamic-wide-content.dynamic-wide-content-diagrams .plantuml-preview-view svg[style*="width"] {
   max-width: none;
+}
+
+/*
+ * Minimal and its forks keep the text column as wide as the pane and center every block in it with auto margins.
+ * Leave the centering to those margins, and use the theme's text width where other themes have a 100% wide column.
+ */
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-live-preview .markdown-source-view.mod-cm6.is-readable-line-width .cm-contentContainer > .cm-content > .dynamic-wide-content-wide-block:not(.markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-live-preview .markdown-source-view.mod-cm6.is-readable-line-width .cm-contentContainer > .cm-content > .cm-line.HyperMD-codeblock.dynamic-wide-content-code-line:not(.HyperMD-list-line),
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-live-preview .markdown-source-view.mod-cm6.is-readable-line-width .cm-sizer.cm-sizer > .dynamic-wide-content-wide-block:not(.markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-reading .markdown-preview-view.markdown-rendered.is-readable-line-width .markdown-preview-sizer > .dynamic-wide-content-wide-block:not(.markdown-embed *) {
+  --dynamic-wide-content-column: var(--content-line-width);
+  left: auto;
+  min-width: var(--content-line-width);
+  margin-inline: auto;
+  --content-margin: auto;
+  --content-margin-start: auto;
+  --container-table-margin: auto;
+  transform: none;
+}
+
+/* The theme makes room for drag handles on both sides of a table. */
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-live-preview .markdown-source-view.mod-cm6.is-readable-line-width .cm-contentContainer > .cm-content > .dynamic-wide-content-table-block:not(.markdown-embed *),
+body.dynamic-wide-content.dynamic-wide-content-centered-blocks.dynamic-wide-content-reading .markdown-preview-view.markdown-rendered.is-readable-line-width .markdown-preview-sizer > .dynamic-wide-content-table-block:not(.markdown-embed *) {
+  min-width: calc(var(--content-line-width) + 2 * var(--table-drag-space, 0px));
 }

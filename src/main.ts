@@ -47,6 +47,7 @@ const DEFAULT_SETTINGS: DynamicWideContentSettings = {
   livePreview: true
 };
 
+const CENTERED_BLOCKS_CLASS = "dynamic-wide-content-centered-blocks";
 const BODY_CLASSES = [
   "dynamic-wide-content",
   "dynamic-wide-content-reading",
@@ -57,7 +58,8 @@ const BODY_CLASSES = [
   "dynamic-wide-content-images",
   "dynamic-wide-content-bases",
   "dynamic-wide-content-tasknotes",
-  "dynamic-wide-content-nowrap-tables"
+  "dynamic-wide-content-nowrap-tables",
+  CENTERED_BLOCKS_CLASS
 ];
 
 const OVERFLOW_CLASS = "dynamic-wide-content-overflow-visible";
@@ -198,6 +200,12 @@ export default class DynamicWideContentPlugin extends Plugin {
       })
     );
 
+    this.registerEvent(
+      this.app.workspace.on("css-change", () => {
+        this.applySettings();
+      })
+    );
+
     this.observeDocument(document);
     this.app.workspace.onLayoutReady(() => {
       this.observeAllWindows();
@@ -270,6 +278,7 @@ export default class DynamicWideContentPlugin extends Plugin {
     body.classList.toggle("dynamic-wide-content-bases", this.settings.widenBases);
     body.classList.toggle("dynamic-wide-content-tasknotes", this.settings.widenTaskNotes);
     body.classList.toggle("dynamic-wide-content-nowrap-tables", this.settings.noWrapTableCells);
+    body.classList.toggle(CENTERED_BLOCKS_CLASS, themeCentersBlocks(doc));
   }
 
   clearSettings() {
@@ -554,6 +563,12 @@ function numberSetting(value: unknown, fallback: number): number {
 
 function booleanSetting(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+// Minimal and its forks keep the text column as wide as the pane and center every block in it. They define this variable.
+function themeCentersBlocks(doc: Document): boolean {
+  const styles = doc.defaultView?.getComputedStyle(doc.body);
+  return Boolean(styles?.getPropertyValue("--content-line-width").trim());
 }
 
 function markWideContent(root: HTMLElement) {

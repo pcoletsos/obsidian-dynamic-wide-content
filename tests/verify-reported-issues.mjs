@@ -215,6 +215,13 @@ console.log("  → Issue #3: Live Preview content is watched in every window");
 }
 console.log("    ✔ Live Preview observers verified successfully.");
 
+console.log("  → Issue #3: Live Preview code blocks leave room for line numbers");
+{
+  const [rule] = cssRules.filter(({ declarations }) => declarations.includes("var(--dynamic-wide-content-code-columns, 0)"));
+  assert(rule.declarations.includes("* 1ch + max(var(--size-4-4, 16px), 3em)"), "Themes with line numbers use up to 2.8em of padding, without room for it the last word wraps");
+}
+console.log("    ✔ Code block padding verified successfully.");
+
 console.log("  → Issue #7: CodeMirror widget buffers are not images");
 {
   const { document, insert } = await loadPlugin();
@@ -411,6 +418,39 @@ console.log("  → Images without an embed around them are not stretched");
   }
 }
 console.log("    ✔ Images without an embed verified successfully.");
+
+console.log("  → Themes that center every block themselves (Minimal)");
+{
+  const className = "dynamic-wide-content-centered-blocks";
+  const { document, plugin, handlers } = await loadPlugin();
+  assert(!document.body.classes.has(className), "Themes with a narrow text column must keep the normal rules");
+
+  let lineWidth = "";
+  document.defaultView = { getComputedStyle: () => ({ getPropertyValue: (name) => (name === "--content-line-width" ? lineWidth : "") }) };
+  lineWidth = " min(40rem, 88%)";
+  handlers["css-change"]();
+  assert(document.body.classes.has(className), "Switching to Minimal must be noticed without a restart");
+  lineWidth = "";
+  handlers["css-change"]();
+  assert(!document.body.classes.has(className), "Switching back to another theme must be noticed too");
+  lineWidth = "40rem";
+  handlers["css-change"]();
+  plugin.unload();
+  assert(!document.body.classes.has(className), "Unloading the plugin must remove the class");
+
+  const rules = cssRules.filter(({ selector }) => selector.includes(`.${className}.`));
+  const centered = rules.filter(({ declarations }) => declarations.includes("transform: none;"));
+  assert(centered.some(({ selector }) => selector.includes(".cm-content > .dynamic-wide-content-wide-block")), "Blocks in Live Preview must use the theme's centering");
+  assert(centered.some(({ selector }) => selector.includes(".cm-content > .cm-line.HyperMD-codeblock.dynamic-wide-content-code-line")), "Code lines in Live Preview must use the theme's centering");
+  assert(centered.some(({ selector }) => selector.includes(".markdown-preview-sizer > .dynamic-wide-content-wide-block")), "Blocks in Reading view must use the theme's centering");
+  for (const { selector, declarations } of centered) {
+    assert(/left: auto;/.test(declarations) && /--container-table-margin: auto;/.test(declarations), `"${selector}" must not add its own offset to the theme's margins, or blocks end up too far right`);
+    assert(declarations.includes("min-width: var(--content-line-width);"), `"${selector}" must not use 100%, the column is as wide as the pane there`);
+    assert(selector.includes(".is-readable-line-width "), `"${selector}" must only apply with readable line width on`);
+  }
+  assert(cssRules.some(({ selector, declarations }) => selector.includes("dynamic-wide-content-code-line") && declarations.includes("var(--dynamic-wide-content-column, 100%)")), "Short code blocks must stay as wide as the text");
+}
+console.log("    ✔ Themes that center every block verified successfully.");
 
 console.log("  → Wide blocks in callouts and embedded notes are not widened past them");
 {
