@@ -1,0 +1,27 @@
+name: Issue rule
+
+# Every pull request needs a GitHub issue. The rule and its settings are in
+# docs/issue-rule.md of github-agent-execution-protocol; other repositories hold a
+# pinned copy of this file, so change it there and install it again.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: issue-rule-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  issue-rule:
+    name: issue-rule
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_JSON || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/issue-rule
