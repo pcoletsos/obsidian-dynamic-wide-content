@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "require_milestone": false,
+  "close_issue_at": "merge",
+  "parent_labels": [
+    "epic",
+    "type:epic"
+  ],
+  "trivial_paths": [
+    "**/*.md"
+  ],
+  "trivial_max_lines": 20,
+  "no_issue_paths": []
+}

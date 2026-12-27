@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source": "pcoletsos/github-agent-execution-protocol",
+  "revision": "174cdd418e6dccc7e3932f3b8140e3de8dc8a0a2",
+  "files": [
+    {
+      "path": ".github/actions/issue-rule/action.yml",
+      "sha256": "393bd98dd1751746f714f0f72161ce5aef3fa0419dba5fcc4f5ce6edd07331d8"
+    },
+    {
+      "path": ".github/actions/issue-rule/index.mjs",
+      "sha256": "5ec2cb2840dfa5d8073c0064269e90b05c361e496d9cf7458ab83860e7e51d00"
+    },
+    {
+      "path": ".github/workflows/issue-rule.yml",
+      "sha256": "4961e0b8f5b4e782b0232bf16507f436a052b09b06b1025c1a9c8f39fc36a00b"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "68c206879666b7d4c06691bcfca7ef15c9f3697324ed3499dadf2b20617d6d55",
+      "block": true
+    }
+  ]
+}

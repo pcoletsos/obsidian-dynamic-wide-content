@@ -1,0 +1,11 @@
+name: Issue rule
+description: Fail a pull request that is not linked to a GitHub issue. See docs/issue-rule.md in github-agent-execution-protocol.
+inputs:
+  token:
+    description: Token that can read this repository's issues and pull requests.
+    required: false
+    default: ${{ github.token }}
+runs:
+  # A JavaScript action runs on the runner's own Node.js, so hosts need nothing installed.
+  using: node24
+  main: index.mjs
